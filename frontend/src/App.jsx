@@ -12,7 +12,7 @@ export default function App() {
   return (
     <div className="app">
       <NavBar />
-      <Suspense fallback={<p className="page muted">Loading…</p>}>
+      <Suspense fallback={<div className="page"><p className="muted">Loading MediSlot…</p></div>}>
         <Routes>
           <Route path="/" element={<LoginPage />} />
           <Route
@@ -35,7 +35,9 @@ export default function App() {
             path="/doctor"
             element={
               <ProtectedRoute requiredRole="doctor">
-                <DoctorPanel />
+                <Suspense fallback={<div className="page"><p className="muted">Loading Doctor Panel…</p></div>}>
+                  <DoctorPanel />
+                </Suspense>
               </ProtectedRoute>
             }
           />

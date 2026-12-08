@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { TIME_SLOTS } from '../constants/timeSlots'
 import { getApiUrl } from '../api/config'
+import { useAuth } from '../context/AuthContext'
 import { calculatePayableFee } from '../utils/fees'
 
 function parseDoctors(payload) {
@@ -15,6 +16,7 @@ function getDoctorId(doctor) {
 }
 
 export default function BookAppointmentPage() {
+  const { token, logout } = useAuth()
   const [doctors, setDoctors] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -22,6 +24,9 @@ export default function BookAppointmentPage() {
   const [date, setDate] = useState('')
   const [timeSlot, setTimeSlot] = useState('')
   const [visitType, setVisitType] = useState('in-person')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [bookedAppointmentNo, setBookedAppointmentNo] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -56,8 +61,54 @@ export default function BookAppointmentPage() {
     ? calculatePayableFee(selectedDoctor.consultationFee, visitType)
     : null
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    setSubmitError('')
+    setBookedAppointmentNo('')
+    setSubmitting(true)
+
+    try {
+      const response = await fetch(getApiUrl('/api/v1/appointments'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          doctorId: doctor,
+          date,
+          timeSlot,
+          visitType,
+        }),
+      })
+
+      if (response.status === 401) {
+        logout()
+        return
+      }
+
+      const payload = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        throw new Error(
+          payload?.message || payload?.error || 'Unable to book appointment.',
+        )
+      }
+
+      const appointmentNo =
+        payload?.appointmentNo ||
+        payload?.data?.appointmentNo ||
+        payload?.appointment?.appointmentNo
+
+      setBookedAppointmentNo(
+        appointmentNo != null ? String(appointmentNo) : '',
+      )
+      setTimeSlot('')
+    } catch (err) {
+      setSubmitError(err.message || 'Unable to book appointment.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -71,7 +122,7 @@ export default function BookAppointmentPage() {
           <select
             value={doctor}
             onChange={(event) => setDoctor(event.target.value)}
-            disabled={loading || !!error}
+            disabled={loading || !!error || submitting}
             required
           >
             <option value="">Select a doctor</option>
@@ -89,6 +140,7 @@ export default function BookAppointmentPage() {
             type="date"
             value={date}
             onChange={(event) => setDate(event.target.value)}
+            disabled={submitting}
             required
           />
         </label>
@@ -97,6 +149,7 @@ export default function BookAppointmentPage() {
           <select
             value={timeSlot}
             onChange={(event) => setTimeSlot(event.target.value)}
+            disabled={submitting}
             required
           >
             <option value="">Select a slot</option>
@@ -116,6 +169,7 @@ export default function BookAppointmentPage() {
               value="in-person"
               checked={visitType === 'in-person'}
               onChange={(event) => setVisitType(event.target.value)}
+              disabled={submitting}
             />
             In-person
           </label>
@@ -126,6 +180,7 @@ export default function BookAppointmentPage() {
               value="video"
               checked={visitType === 'video'}
               onChange={(event) => setVisitType(event.target.value)}
+              disabled={submitting}
             />
             Video
           </label>
@@ -134,8 +189,19 @@ export default function BookAppointmentPage() {
           Payable fee:{' '}
           <strong>{payableFee == null ? '—' : `₹${payableFee}`}</strong>
         </p>
-        <button type="submit" className="btn btn-primary" disabled>
-          Book (Task 2)
+        {submitError && <p className="error">{submitError}</p>}
+        {bookedAppointmentNo && (
+          <p className="success">
+            Appointment booked! Appointment No:{' '}
+            <strong>#{bookedAppointmentNo}</strong>
+          </p>
+        )}
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={loading || !!error || submitting}
+        >
+          {submitting ? 'Booking…' : 'Book Appointment'}
         </button>
       </form>
     </main>
