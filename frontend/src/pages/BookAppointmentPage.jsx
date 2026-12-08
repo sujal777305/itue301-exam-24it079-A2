@@ -126,12 +126,18 @@ export default function BookAppointmentPage() {
             required
           >
             <option value="">Select a doctor</option>
-            {doctors.map((item) => (
-              <option key={getDoctorId(item)} value={getDoctorId(item)}>
-                {item.name}
-                {item.department ? ` — ${item.department}` : ''}
-              </option>
-            ))}
+            {doctors.map((item) => {
+              const specialty = item.specialization || item.department
+              const availability =
+                item.isAvailable === false ? ' (Unavailable)' : ''
+              return (
+                <option key={getDoctorId(item)} value={getDoctorId(item)}>
+                  {item.name}
+                  {specialty ? ` — ${specialty}` : ''}
+                  {availability}
+                </option>
+              )
+            })}
           </select>
         </label>
         <label>

@@ -122,7 +122,16 @@ export default function MyAppointmentsPage() {
           const itemId = item._id || item.id || item.appointmentNo
           const updatedId = updated?._id || updated?.id || updated?.appointmentNo
           if (itemId === appointmentId || (updatedId && itemId === updatedId)) {
-            return updated ? { ...item, ...updated } : { ...item, status: 'cancelled' }
+            if (!updated) {
+              return { ...item, status: 'cancelled' }
+            }
+            const preservedDoctor =
+              typeof updated.doctorId === 'string' &&
+              item.doctorId &&
+              typeof item.doctorId === 'object'
+                ? item.doctorId
+                : updated.doctorId ?? item.doctorId
+            return { ...item, ...updated, doctorId: preservedDoctor }
           }
           return item
         }),
@@ -189,14 +198,28 @@ export default function MyAppointmentsPage() {
           <AppointmentCard
             key={appointment._id || appointment.id || appointment.appointmentNo}
             appointmentNo={appointment.appointmentNo}
-            doctorName={appointment.doctorName || appointment.doctor?.name}
-            department={appointment.department || appointment.doctor?.department}
+            doctorName={
+              appointment.doctorName ||
+              appointment.doctorId?.name ||
+              appointment.doctor?.name
+            }
+            department={
+              appointment.department ||
+              appointment.doctorId?.specialization ||
+              appointment.doctorId?.department ||
+              appointment.doctor?.specialization ||
+              appointment.doctor?.department
+            }
             date={appointment.date}
             timeSlot={appointment.timeSlot}
             visitType={appointment.visitType}
             status={appointment.status}
-            payableFee={appointment.payableFee}
-            patientName={appointment.patientName || appointment.patient?.name}
+            payableFee={appointment.payableFee ?? appointment.fee}
+            patientName={
+              appointment.patientName ||
+              appointment.patientId?.name ||
+              appointment.patient?.name
+            }
             onCancel={() => handleCancel(appointment)}
           />
         ))}
