@@ -10,10 +10,11 @@ export function validateAppointment(req, res, next) {
     })
   }
 
-  if (!date || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
+  const parsedDate = date ? new Date(date) : null
+  if (!date || !parsedDate || Number.isNaN(parsedDate.getTime())) {
     return res.status(400).json({
       success: false,
-      message: 'date is required in YYYY-MM-DD format.',
+      message: 'A valid appointment date is required.',
     })
   }
 
@@ -24,7 +25,10 @@ export function validateAppointment(req, res, next) {
     })
   }
 
-  if (!visitType || !VALID_VISIT_TYPES.has(String(visitType).toLowerCase())) {
+  if (
+    visitType !== undefined &&
+    !VALID_VISIT_TYPES.has(String(visitType).toLowerCase())
+  ) {
     return res.status(400).json({
       success: false,
       message: 'visitType must be either "in-person" or "video".',

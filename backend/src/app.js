@@ -29,11 +29,37 @@ app.use((req, res) => {
 
 // Global error handler (must be last, with 4 parameters)
 app.use((err, _req, res, _next) => {
+  if (err?.name === 'ValidationError') {
+    const messages = Object.values(err.errors || {})
+      .map((item) => item.message)
+      .filter(Boolean)
+    return res.status(400).json({
+      success: false,
+      message: messages.join(' ') || 'Validation failed.',
+    })
+  }
+
+  if (err?.code === 11000) {
+    const duplicateFields = Object.keys(err.keyPattern || err.keyValue || {})
+    const fieldLabel = duplicateFields.length ? duplicateFields.join(', ') : 'resource'
+    return res.status(409).json({
+      success: false,
+      message: `Duplicate value for ${fieldLabel}.`,
+    })
+  }
+
+  if (err?.name === 'CastError') {
+    return res.status(400).json({
+      success: false,
+      message: `Invalid value for ${err.path || 'parameter'}.`,
+    })
+  }
+
   const status = Number.isInteger(err?.statusCode) ? err.statusCode : 500
   const message =
     status < 500 && err?.message ? err.message : 'Internal server error.'
 
-  res.status(status).json({
+  return res.status(status).json({
     success: false,
     message,
   })

@@ -1,14 +1,44 @@
-function notImplemented(res, action) {
-  return res.status(501).json({
-    success: false,
-    message: `${action} is not implemented in the authentication and middleware foundation phase.`,
-  })
+import Doctor from '../models/Doctor.js'
+
+export async function listDoctors(_req, res, next) {
+  try {
+    const doctors = await Doctor.find().sort({ name: 1 })
+    return res.status(200).json({
+      success: true,
+      data: doctors,
+    })
+  } catch (err) {
+    return next(err)
+  }
 }
 
-export function listDoctors(_req, res) {
-  return notImplemented(res, 'GET /api/v1/doctors')
-}
+export async function updateDoctor(req, res, next) {
+  try {
+    const allowedFields = ['name', 'specialization', 'consultationFee', 'isAvailable']
+    const updates = {}
+    for (const field of allowedFields) {
+      if (req.body && req.body[field] !== undefined) {
+        updates[field] = req.body[field]
+      }
+    }
 
-export function updateDoctor(_req, res) {
-  return notImplemented(res, 'PATCH /api/v1/doctors/:id')
+    const doctor = await Doctor.findByIdAndUpdate(req.params.id, updates, {
+      new: true,
+      runValidators: true,
+    })
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found.',
+      })
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: doctor,
+    })
+  } catch (err) {
+    return next(err)
+  }
 }
